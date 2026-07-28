@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabric Inspector · Auditoría y linaje</title>
+  <meta name="description" content="Panel local read-only para auditar metadata y linaje de Fabric.">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/"><span class="brand-mark">FI</span><span><strong>Fabric Inspector</strong><small>Auditoría local · solo lectura</small></span></a>
+    <div class="header-actions"><span id="global-status" class="badge unknown">Comprobando</span><button id="refresh-all" class="button primary">Actualizar estado</button></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">Gobierno de datos</p><h1>Inventario, frescura y linaje.</h1><p>Metadata completa y métricas agregadas. Las consultas productivas siempre requieren una acción explícita.</p></div>
+      <div><span>Última comprobación</span><strong id="last-updated">Pendiente</strong></div>
+    </section>
+    <div id="page-error" class="notice error hidden" role="alert"></div>
+    <section class="metrics-grid">
+      <article><small>Sistema</small><strong id="system-value">—</strong><span id="system-detail">Esperando</span></article>
+      <article><small>OneLake</small><strong id="onelake-value">—</strong><span id="onelake-detail">Sin comprobar</span></article>
+      <article><small>Conexiones</small><strong id="connections-value">—</strong><span>Configuradas</span></article>
+      <article><small>Entorno</small><strong id="environment-value">—</strong><span id="version-detail">Versión pendiente</span></article>
+    </section>
+    <section class="panel warehouse-panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">Fuente productiva · manual</p><h2>Warehouse Fabric</h2><p>Microsoft Entra en navegador. Ninguna consulta externa se ejecuta al abrir.</p></div>
+        <div class="actions"><button id="check-warehouse" class="button secondary">Comprobar</button><button id="load-catalog" class="button primary">Actualizar catálogo en vivo</button></div>
+      </div>
+      <div id="source-link-warning" class="notice warning hidden"></div>
+      <div id="sql-error" class="notice error hidden"></div>
+      <div class="warehouse-status-grid">
+        <div><small>Estado</small><strong id="warehouse-status">Sin comprobar</strong></div>
+        <div><small>Autenticación</small><strong id="warehouse-auth">Microsoft Entra</strong></div>
+        <div><small>Latencia</small><strong id="warehouse-latency">—</strong></div>
+        <div><small>Última comprobación</small><strong id="warehouse-checked">Pendiente</strong></div>
+      </div>
+      <nav class="tabs" aria-label="Vistas"><button class="tab active" data-view="catalog-view">Catálogo</button><button class="tab" data-view="lineage-view">Linaje</button></nav>
+
+      <section id="catalog-view" class="view">
+        <div class="filters">
+          <label>Buscar<input id="filter-text" type="search" placeholder="schema, tabla o subdominio"></label>
+          <label>Schema<select id="filter-schema"><option value="">Todos</option></select></label>
+          <label>Subdominio<select id="filter-subdomain"><option value="">Todos</option></select></label>
+          <label>Tipo<select id="filter-kind"><option value="">Todos</option><option value="table">Tabla</option><option value="view">Vista</option></select></label>
+          <label>Fuente<select id="filter-source"><option value="">Todas</option><option value="live">EN VIVO</option><option value="cache">CACHÉ</option><option value="unknown">DESCONOCIDO</option></select></label>
+          <label>Señal<select id="filter-signal"><option value="">Todas</option><option value="vacia">Vacía</option><option value="stale">Stale</option><option value="temporal">Temporal</option><option value="prueba">Prueba</option><option value="backup">Backup</option><option value="versionada">Versionada</option><option value="sin_linaje">Sin linaje</option></select></label>
+          <label>Filas<select id="filter-rows"><option value="">Todas</option><option value="empty">Vacías</option><option value="known">Medidas</option><option value="unknown">Desconocidas</option></select></label>
+          <label>Edad catálogo<select id="filter-age"><option value="">Toda</option><option value="30">Más de 30 días</option><option value="90">Más de 90 días</option><option value="365">Más de un año</option></select></label>
+          <label>Frescura<select id="filter-freshness"><option value="">Toda</option><option value="known">Medida</option><option value="unknown">Desconocida</option><option value="90">Más de 90 días</option></select></label>
+          <label>Linaje<select id="filter-lineage"><option value="">Todo</option><option value="yes">Con linaje</option><option value="no">Sin linaje</option></select></label>
+          <label>Orden<select id="sort-inventory"><option value="name">Nombre</option><option value="rows">Filas</option><option value="columns">Columnas</option><option value="modified">Modificación</option><option value="freshness">Frescura</option><option value="lineage">Grado</option></select></label>
+          <label>Dirección<select id="sort-direction"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select></label>
+        </div>
+        <div class="subheading"><h3>Inventario auditable</h3><span id="catalog-summary">Cargando caché…</span></div>
+        <div class="inventory-layout">
+          <div class="table-wrap"><table class="inventory-table"><thead><tr><th>Estado</th><th>Schema</th><th>Tabla</th><th>Subdominio</th><th>Filas</th><th>Columnas</th><th>Modificación catálogo</th><th>Frescura datos</th><th>↑/↓</th><th>Señales</th></tr></thead><tbody id="catalog-list"></tbody></table></div>
+          <aside class="detail-panel"><p class="eyebrow">Objeto seleccionado</p><h3 id="sql-detail-title">Detalle</h3><div id="sql-detail" class="detail-empty">Selecciona una tabla o vista.</div></aside>
+        </div>
+      </section>
+
+      <section id="lineage-view" class="view hidden">
+        <div class="panel-heading compact"><div><h3>Grafo técnico</h3><p>Oficial, declarado, detectado e inferido se muestran por separado.</p></div><div class="actions"><button id="scan-fabric" class="button secondary">Escanear Fabric REST</button><button id="export-graph" class="button secondary">Exportar JSON</button></div></div>
+        <div class="graph-controls"><input id="graph-search" type="search" placeholder="Buscar nodo"><button id="graph-search-button" class="button primary">Buscar</button><label>Profundidad<select id="graph-depth"><option>1</option><option>2</option><option>3</option></select></label></div>
+        <div id="graph-error" class="notice error hidden"></div>
+        <div class="graph-layout"><div><div id="graph-search-results" class="graph-search-results"></div><svg id="lineage-graph" viewBox="0 0 1000 520" role="img" aria-label="Grafo de linaje"></svg></div><aside class="detail-panel"><h3>Relaciones</h3><div id="graph-list" class="detail-empty">Selecciona “Ver linaje” o busca un nodo.</div></aside></div>
+      </section>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">Consulta controlada</p><h2>Consola SQL read-only</h2><p>Resultados solo en el DOM; nunca se guardan en DuckDB.</p></div></div>
+      <textarea id="sql-editor" class="sql-editor" maxlength="50000" placeholder="SELECT TOP 10 * FROM schema.tabla"></textarea>
+      <div class="actions"><button id="validate-sql" class="button secondary">Validar</button><button id="execute-sql" class="button primary">Ejecutar</button><span id="sql-query-summary">Sin consulta</span></div>
+      <div id="sql-query-error" class="notice error hidden"></div><div id="sql-validation" class="validation-box hidden"></div><div id="sql-results" class="sql-results"></div>
+    </section>
+
+    <section class="panel explorer-panel">
+      <div class="panel-heading"><div><p class="eyebrow">Fuente auxiliar</p><h2>OneLake local</h2><p>Explora metadata local sin hidratar placeholders ni leer filas.</p></div><div class="actions"><select id="availability-filter" aria-label="Disponibilidad"><option value="local">Solo locales</option><option value="">Todos</option><option value="placeholder">Placeholders</option><option value="unknown">Desconocidos</option></select><select id="extension-filter" aria-label="Extensión"><option value="">Todas las extensiones</option><option value=".parquet">Parquet</option><option value=".sql">SQL</option><option value=".py">Python</option><option value=".ipynb">Notebook</option></select><button id="refresh-folder" class="button secondary">Recargar</button></div></div>
+      <nav id="breadcrumbs" class="breadcrumbs"></nav><div id="explorer-error" class="notice error hidden"></div><div id="explorer-loading" class="hidden">Consultando…</div>
+      <div class="explorer-layout"><div><div id="entry-list"></div><p id="entry-summary"></p></div><aside class="detail-panel"><h3>Metadata</h3><div id="detail-content" class="detail-empty">Selecciona una entrada.</div></aside></div>
+    </section>
+  </main>
+  <footer>Fabric Inspector 0.1 · localhost · read-only · sin persistencia de filas</footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fabric-inspector"
+version = "0.1.0"
+description = "Read-only Microsoft Fabric inspection tools for Codex over MCP."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "fabric-inspector contributors" }]
+dependencies = [
+  "azure-identity>=1.25,<2",
+  "deltalake>=1.6,<2",
+  "duckdb>=1.4,<2",
+  "fastapi>=0.139,<1",
+  "httpx>=0.28,<1",
+  "mcp>=1.0,<2",
+  "mssql-python>=1.0,<2",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+  "pyarrow>=25,<26",
+  "pytz>=2025,<2027",
+  "sqlglot>=27,<29",
+  "structlog>=24.4,<26",
+  "uvicorn>=0.51,<1",
+]
+
+[project.scripts]
+fabric-inspector = "fabric_inspector.__main__:main"
+fabric-inspector-dashboard = "fabric_inspector.web:run"
+
+[dependency-groups]
+dev = [
+  "httpx2>=2.9,<3",
+  "mypy>=1.14,<2",
+  "pytest>=8.3,<10",
+  "ruff>=0.9,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fabric_inspector"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["fabric_inspector"]
+mypy_path = "src"
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]

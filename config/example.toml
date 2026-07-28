@@ -1,0 +1,34 @@
+environment = "development"
+log_level = "INFO"
+web_port = 8765
+
+tenant_id = ""
+client_id = ""
+workspace_allowlist = ""
+workspace_name_allowlist = ""
+fabric_rest_timeout_seconds = 30
+
+sql_server = ""
+sql_database = ""
+sql_auth_mode = "interactive"
+sql_max_rows = 1000
+sql_timeout_seconds = 30
+sql_max_response_bytes = 2097152
+sql_max_query_characters = 50000
+sql_max_referenced_objects = 20
+sql_allow_sensitive_output = false
+sql_audit_path = ".data/sql-audit.jsonl"
+sql_connection_alias = "Warehouse productivo"
+sql_environment_label = "PRD"
+
+onelake_local_path_windows = "C:/Users/your-user/OneLake - Microsoft"
+onelake_local_path_wsl = "/mnt/c/Users/your-user/OneLake - Microsoft"
+onelake_environment_label = "NO PRD"
+sources_linked = false
+onelake_max_results = 200
+onelake_max_depth = 3
+onelake_text_max_bytes = 262144
+onelake_parquet_max_footer_bytes = 16777216
+onelake_delta_max_log_entries = 10000
+
+db_path = ".data/fabric-inspector.duckdb"

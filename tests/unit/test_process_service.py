@@ -152,6 +152,34 @@ def test_runs_require_log_configuration() -> None:
         ProcessService(Settings(), FakeSql()).runs(ProcessRunsInput())  # type: ignore[arg-type]
 
 
+def test_dry_run_steps_are_visible_and_ordered() -> None:
+    rows = [
+        [
+            "dry",
+            "AUTO",
+            order,
+            stage,
+            2,
+            stage,
+            "safe",
+            f"2026-01-01T00:00:0{order}Z",
+            f"2026-01-01T00:00:0{order}Z",
+            0.0,
+            "DRY_RUN",
+            None,
+            f"2026-01-01T00:00:0{order}Z",
+        ]
+        for order, stage in ((2, "two"), (1, "one"))
+    ]
+    service = ProcessService(
+        Settings(process_log_table="dbo.process_log"),
+        FakeSql(rows),  # type: ignore[arg-type]
+    )
+    run = service.runs(ProcessRunsInput()).runs[0]
+    assert run.status == "DRY_RUN"
+    assert [step.order for step in run.steps] == [1, 2]
+
+
 @pytest.mark.parametrize(
     ("step_status", "total", "expected"),
     [

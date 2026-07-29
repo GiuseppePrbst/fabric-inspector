@@ -33,6 +33,9 @@ from fabric_inspector.models import (
     GraphSearchInput,
     OneLakeListInput,
     OneLakePathInput,
+    ProcessDefinition,
+    ProcessRunsData,
+    ProcessRunsInput,
     SqlCatalogInput,
     SqlConnectionInput,
     SqlObjectInput,
@@ -68,6 +71,7 @@ PROTECTED_POST_PATHS = {
     "/api/sql/audit-table",
     "/api/sql/validate",
     "/api/sql/query",
+    "/api/process/runs",
     "/api/onelake/inspect-parquet",
     "/api/onelake/inspect-delta",
     "/api/fabric/scan",
@@ -250,6 +254,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     onelake=runtime.onelake.status(),
                 )
             )
+        except Exception as exc:
+            return _error_response(exc)
+
+    @app.get("/api/process/definition", response_model=ToolResponse[ProcessDefinition])
+    def process_definition(request: Request) -> ToolResponse[Any] | JSONResponse:
+        try:
+            return success(_services(request).process.definition())
+        except Exception as exc:
+            return _error_response(exc)
+
+    @app.post("/api/process/runs", response_model=ToolResponse[ProcessRunsData])
+    def process_runs(
+        request: Request,
+        payload: ProcessRunsInput,
+    ) -> ToolResponse[Any] | JSONResponse:
+        try:
+            return success(_services(request).process.runs(payload))
         except Exception as exc:
             return _error_response(exc)
 

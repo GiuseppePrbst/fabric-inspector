@@ -8,6 +8,8 @@ const state = {
   graphCenter: null,
   graphData: null,
   onelakeEntries: new Map(),
+  processDefinition: null,
+  processRuns: [],
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -63,6 +65,112 @@ const formatNumber = (value) => value === null || value === undefined
   ? "DESCONOCIDO" : new Intl.NumberFormat("es-CL").format(value);
 const ageDays = (value) => value ? (Date.now() - new Date(value).getTime()) / 86400000 : null;
 const sourceLabel = (value) => ({ live: "EN VIVO", cache: "CACHÉ", unknown: "DESCONOCIDO" }[value] || "DESCONOCIDO");
+
+async function loadProcessDefinition() {
+  try {
+    state.processDefinition = await api("/api/process/definition");
+    byId("process-title").textContent = state.processDefinition.name;
+    renderProcessGraph();
+  } catch (error) {
+    notice(byId("process-error"), error.message);
+  }
+}
+
+async function loadProcessRuns() {
+  notice(byId("process-error"), "");
+  try {
+    const data = await api("/api/process/runs", {
+      method: "POST", body: { limit: 25 }, timeout: 180000,
+    });
+    state.processRuns = data.runs;
+    const select = byId("process-run-select");
+    select.replaceChildren(...data.runs.map((run) => {
+      const option = node("option", "", `${formatDate(run.started_at)} · ${run.status}`);
+      option.value = run.run_id;
+      return option;
+    }));
+    renderProcessRun(data.runs[0] || null);
+  } catch (error) {
+    notice(byId("process-error"), error.message);
+  }
+}
+
+function renderProcessRun(run) {
+  byId("process-status").textContent = run?.status || "DESCONOCIDO";
+  byId("process-progress").textContent = run ? `${run.steps_observed}/${run.steps_total}` : "—";
+  byId("process-duration").textContent = !run || run.duration_seconds === null
+    ? "—" : `${formatNumber(Math.round(run.duration_seconds))} s`;
+  byId("process-mode").textContent = run?.mode || "—";
+  if (!run) {
+    byId("process-timeline").textContent = "No hay corridas disponibles.";
+    return;
+  }
+  byId("process-timeline").replaceChildren(...run.steps.map((step) => {
+    const item = node("div", `process-step ${step.status}`);
+    item.append(
+      node("strong", "", `${step.order}. ${step.stage_id}`),
+      node("div", "", `${step.status} · ${step.duration_seconds === null ? "duración desconocida" : `${Math.round(step.duration_seconds)} s`}`),
+      node("small", "", step.error_type ? `Tipo de error: ${step.error_type}` : step.reason),
+    );
+    return item;
+  }));
+}
+
+function renderProcessGraph() {
+  const svg = byId("process-graph");
+  svg.replaceChildren();
+  const definition = state.processDefinition;
+  if (!definition) return;
+  const namespace = "http://www.w3.org/2000/svg";
+  const defs = document.createElementNS(namespace, "defs");
+  const marker = document.createElementNS(namespace, "marker");
+  marker.setAttribute("id", "process-arrow"); marker.setAttribute("markerWidth", "8");
+  marker.setAttribute("markerHeight", "8"); marker.setAttribute("refX", "7");
+  marker.setAttribute("refY", "3"); marker.setAttribute("orient", "auto");
+  const arrow = document.createElementNS(namespace, "path");
+  arrow.setAttribute("d", "M0,0 L0,6 L8,3 z"); arrow.setAttribute("fill", "#879b94");
+  marker.append(arrow); defs.append(marker); svg.append(defs);
+  const levels = new Map(definition.stages.map((stage) => [stage.id, 0]));
+  for (let pass = 0; pass < definition.stages.length; pass += 1) {
+    definition.dependencies.forEach((edge) => {
+      levels.set(edge.target, Math.max(levels.get(edge.target), levels.get(edge.source) + 1));
+    });
+  }
+  const columns = new Map();
+  definition.stages.forEach((stage) => {
+    const level = levels.get(stage.id);
+    if (!columns.has(level)) columns.set(level, []);
+    columns.get(level).push(stage);
+  });
+  const positions = new Map();
+  columns.forEach((stages, level) => stages.forEach((stage, index) => {
+    positions.set(stage.id, { x: 90 + level * 140, y: 50 + index * (520 / Math.max(stages.length, 1)) });
+  }));
+  definition.dependencies.forEach((edge) => {
+    const from = positions.get(edge.source); const to = positions.get(edge.target);
+    const line = document.createElementNS(namespace, "line");
+    line.setAttribute("x1", from.x + 50); line.setAttribute("y1", from.y + 20);
+    line.setAttribute("x2", to.x - 50); line.setAttribute("y2", to.y + 20);
+    line.setAttribute("class", "process-edge"); svg.append(line);
+  });
+  definition.stages.forEach((stage) => {
+    const position = positions.get(stage.id);
+    const known = stage.outputs.some((output) => state.inventory.some((item) => output.endsWith(`${item.schema}.${item.name}`)));
+    const rect = document.createElementNS(namespace, "rect");
+    rect.setAttribute("x", position.x - 55); rect.setAttribute("y", position.y);
+    rect.setAttribute("width", "110"); rect.setAttribute("height", "42");
+    rect.setAttribute("rx", "7"); rect.setAttribute("class", `process-node${known ? " audit-known" : ""}`);
+    const label = document.createElementNS(namespace, "text");
+    label.setAttribute("x", position.x); label.setAttribute("y", position.y + 18);
+    label.setAttribute("class", "process-label");
+    const first = document.createElementNS(namespace, "tspan");
+    first.setAttribute("x", position.x); first.textContent = stage.label.slice(0, 18);
+    const second = document.createElementNS(namespace, "tspan");
+    second.setAttribute("x", position.x); second.setAttribute("dy", "14");
+    second.textContent = known ? "auditada" : "desconocida";
+    label.append(first, second); svg.append(rect, label);
+  });
+}
 
 async function loadDashboard() {
   notice(byId("page-error"), "");
@@ -483,6 +591,10 @@ async function inspectOneLakeFormat(path, format) {
 }
 
 byId("refresh-all").addEventListener("click", loadDashboard);
+byId("refresh-process").addEventListener("click", loadProcessRuns);
+byId("process-run-select").addEventListener("change", (event) => {
+  renderProcessRun(state.processRuns.find((run) => run.run_id === event.target.value) || null);
+});
 byId("check-warehouse").addEventListener("click", checkWarehouse);
 byId("load-catalog").addEventListener("click", () => loadCatalog("live"));
 byId("validate-sql").addEventListener("click", () => submitSql(true));
@@ -525,6 +637,7 @@ byId("detail-content").addEventListener("click", (event) => {
 });
 
 loadSession().then(() => loadCatalog("cache")).catch((error) => notice(byId("sql-error"), error.message));
+loadProcessDefinition();
 loadDashboard();
 breadcrumbs();
 loadFolder();

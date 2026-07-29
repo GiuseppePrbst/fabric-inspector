@@ -38,6 +38,8 @@ client secrets, connection strings, or tokens.
 | `ONELAKE_ENVIRONMENT_LABEL` | `NO PRD` | OneLake environment label. |
 | `FABRIC_INSPECTOR_SOURCES_LINKED` | `false` | Show declared association warning. |
 | `FABRIC_INSPECTOR_WEB_PORT` | `8765` | Loopback dashboard port. |
+| `FABRIC_INSPECTOR_PROCESS_MANIFEST_PATH` | unset | Local bounded JSON process manifest. |
+| `FABRIC_INSPECTOR_PROCESS_LOG_TABLE` | unset | Schema-qualified read-only orchestration log. |
 | `FABRIC_INSPECTOR_DB_PATH` | `.data/fabric-inspector.duckdb` | Latest metadata and graph cache. |
 | `FABRIC_INSPECTOR_ONELAKE_MAX_RESULTS` | `200` | Listing result ceiling. |
 | `FABRIC_INSPECTOR_ONELAKE_MAX_DEPTH` | `3` | Recursive listing depth ceiling. |
@@ -57,3 +59,7 @@ unavailable. It never pretends a connection succeeded.
 Fabric REST uses an interactive browser only after an explicit scan or MCP
 call. Configure at least one exact workspace name or ID. If tenant consent is
 blocked, SQL, OneLake, and cached inventory remain available.
+
+The process view is exposed only when both process settings are configured.
+Safe configuration reports one combined boolean only; it never returns the path or table.
+History also requires SQL configuration and a manual dashboard action.

@@ -76,6 +76,7 @@ class SafeConfigData(BaseModel):
     sources_linked: bool
     sql_environment_label: str
     onelake_environment_label: str
+    process_configured: bool
 
 
 class ConnectionSummary(BaseModel):
@@ -559,3 +560,85 @@ class WebSessionData(BaseModel):
     """Ephemeral browser session data for protected local POSTs."""
 
     csrf_token: str
+
+
+class ProcessStage(BaseModel):
+    """One declared process stage."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    label: str = Field(min_length=1, max_length=160)
+    notebook: str | None = Field(default=None, max_length=256)
+    kind: Literal["automatic", "conditional", "manual", "external", "future"]
+    inputs: list[str] = Field(default_factory=list, max_length=100)
+    outputs: list[str] = Field(default_factory=list, max_length=100)
+    warnings: list[str] = Field(default_factory=list, max_length=50)
+
+
+class ProcessDependency(BaseModel):
+    """One declared process edge."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: str = Field(min_length=1, max_length=80)
+    target: str = Field(min_length=1, max_length=80)
+    kind: Literal["required", "manual-reingest", "diagnostic", "future"]
+
+
+class ProcessDefinition(BaseModel):
+    """Bounded external process manifest."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal[1]
+    process_id: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=160)
+    entrypoint: str = Field(min_length=1, max_length=256)
+    stages: list[ProcessStage] = Field(min_length=1, max_length=100)
+    dependencies: list[ProcessDependency] = Field(default_factory=list, max_length=300)
+
+
+class ProcessRunsInput(BaseModel):
+    """Manual bounded process-history request."""
+
+    limit: int = Field(default=25, ge=1, le=100)
+
+
+class ProcessStep(BaseModel):
+    """Safe orchestration step without arguments, results, or raw errors."""
+
+    run_id: str
+    mode: str
+    order: int
+    stage_id: str
+    plan_steps_total: int
+    notebook_name: str
+    reason: str
+    start_at: str
+    end_at: str | None = None
+    duration_seconds: float | None = None
+    status: Literal["RUNNING", "OK", "ERROR", "DRY_RUN"]
+    error_type: str | None = None
+    updated_at: str
+
+
+class ProcessRun(BaseModel):
+    """Derived state for one orchestration run."""
+
+    run_id: str
+    mode: str
+    status: Literal["RUNNING", "OK", "ERROR", "DRY_RUN", "INCOMPLETE"]
+    steps_total: int
+    steps_observed: int
+    duration_seconds: float | None
+    started_at: str
+    ended_at: str | None
+    steps: list[ProcessStep]
+
+
+class ProcessRunsData(BaseModel):
+    """Latest bounded process history."""
+
+    runs: list[ProcessRun]
+    truncated: bool

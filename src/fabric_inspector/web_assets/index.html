@@ -38,7 +38,7 @@
         <div><small>Latencia</small><strong id="warehouse-latency">—</strong></div>
         <div><small>Última comprobación</small><strong id="warehouse-checked">Pendiente</strong></div>
       </div>
-      <nav class="tabs" aria-label="Vistas"><button class="tab active" data-view="catalog-view">Catálogo</button><button class="tab" data-view="lineage-view">Linaje</button></nav>
+      <nav class="tabs" aria-label="Vistas"><button class="tab active" data-view="catalog-view">Catálogo</button><button class="tab" data-view="lineage-view">Linaje</button><button class="tab" data-view="process-view">Proceso</button></nav>
 
       <section id="catalog-view" class="view">
         <div class="filters">
@@ -67,6 +67,20 @@
         <div class="graph-controls"><input id="graph-search" type="search" placeholder="Buscar nodo"><button id="graph-search-button" class="button primary">Buscar</button><label>Profundidad<select id="graph-depth"><option>1</option><option>2</option><option>3</option></select></label></div>
         <div id="graph-error" class="notice error hidden"></div>
         <div class="graph-layout"><div><div id="graph-search-results" class="graph-search-results"></div><svg id="lineage-graph" viewBox="0 0 1000 520" role="img" aria-label="Grafo de linaje"></svg></div><aside class="detail-panel"><h3>Relaciones</h3><div id="graph-list" class="detail-empty">Selecciona “Ver linaje” o busca un nodo.</div></aside></div>
+      </section>
+      <section id="process-view" class="view hidden">
+        <div class="panel-heading compact">
+          <div><h3 id="process-title">Proceso</h3><p>Definición local y telemetría SQL solicitada manualmente.</p></div>
+          <div class="actions"><label>Corrida<select id="process-run-select" aria-label="Corrida"><option value="">Sin historial</option></select></label><button id="refresh-process" class="button primary">Actualizar proceso</button></div>
+        </div>
+        <div id="process-error" class="notice error hidden"></div>
+        <div class="process-summary">
+          <div><small>Estado</small><strong id="process-status">DESCONOCIDO</strong></div>
+          <div><small>Progreso</small><strong id="process-progress">—</strong></div>
+          <div><small>Duración</small><strong id="process-duration">—</strong></div>
+          <div><small>Modo</small><strong id="process-mode">—</strong></div>
+        </div>
+        <div class="graph-layout"><svg id="process-graph" viewBox="0 0 1000 620" role="img" aria-label="DAG del proceso"></svg><aside class="detail-panel"><h3>Timeline</h3><div id="process-timeline" class="detail-empty">Actualiza para consultar corridas.</div></aside></div>
       </section>
     </section>
 

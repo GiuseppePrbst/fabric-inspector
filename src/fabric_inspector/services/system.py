@@ -70,6 +70,8 @@ class SystemService:
                 reason=None,
             ),
         ]
+        if self._settings.process_manifest_path and self._settings.process_log_table:
+            capabilities.append(CapabilityStatus(name="process_dashboard", status="available"))
         degraded = any(item.status == "unavailable" for item in capabilities)
         return HealthData(
             status="degraded" if degraded else "healthy",
@@ -112,6 +114,9 @@ class SystemService:
             sources_linked=self._settings.sources_linked,
             sql_environment_label=self._settings.sql_environment_label,
             onelake_environment_label=self._settings.onelake_environment_label,
+            process_configured=bool(
+                self._settings.process_manifest_path and self._settings.process_log_table
+            ),
         )
 
     def connections(self) -> ConnectionsData:

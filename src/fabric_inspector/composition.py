@@ -11,6 +11,7 @@ from fabric_inspector.security.sql_audit import SqlAuditWriter
 from fabric_inspector.security.sql_guard import SqlGuard
 from fabric_inspector.services.fabric import FabricService
 from fabric_inspector.services.onelake import OneLakeService
+from fabric_inspector.services.process import ProcessService
 from fabric_inspector.services.sql import SqlService
 from fabric_inspector.services.system import SystemService
 from fabric_inspector.settings import Settings
@@ -26,6 +27,7 @@ class ApplicationServices:
     sql: SqlService
     fabric: FabricService
     graph: GraphService
+    process: ProcessService
 
 
 def build_services(settings: Settings | None = None) -> ApplicationServices:
@@ -56,4 +58,5 @@ def build_services(settings: Settings | None = None) -> ApplicationServices:
         sql=sql,
         fabric=fabric,
         graph=graph,
+        process=ProcessService(runtime_settings, sql),
     )

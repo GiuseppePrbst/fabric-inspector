@@ -15,12 +15,16 @@
   items, and official beta relationships.
 - Increment 6 base: DuckDB nodes/edges, bounded upstream/downstream/impact,
   JSON/Mermaid exports, and native SVG panel.
+- Process dashboard: explicit bounded manifest, manual safe run history,
+  timeline, progress, and native SVG DAG.
 
 ## Next
 
 ### Increment 5: analyzers
 
 - Analyze synthetic notebook and pipeline definitions.
+- Discover process DAGs automatically only after a second concrete process
+  demonstrates that explicit manifests no longer suffice.
 - Extract SQL lineage with evidence, provenance, confidence, and ambiguity.
 
 ### Complete lineage coverage

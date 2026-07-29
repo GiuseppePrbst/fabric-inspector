@@ -50,6 +50,29 @@ def test_safe_config_contains_flags_not_values(tmp_path: Path) -> None:
     assert str(tmp_path) not in serialized
 
 
+def test_process_safe_config_is_combined_and_hides_identifiers(tmp_path: Path) -> None:
+    partial = Settings(process_manifest_path=tmp_path / "private.json")
+    assert (
+        SystemService(partial, LocalOneLakeAdapter(partial)).safe_config().process_configured
+        is False
+    )
+    complete = Settings(
+        process_manifest_path=tmp_path / "private.json",
+        process_log_table="private_schema.private_log",
+    )
+    serialized = (
+        SystemService(
+            complete,
+            LocalOneLakeAdapter(complete),
+        )
+        .safe_config()
+        .model_dump_json()
+    )
+    assert '"process_configured":true' in serialized
+    assert "private_schema" not in serialized
+    assert str(tmp_path) not in serialized
+
+
 def test_connections_only_lists_configured_connection(tmp_path: Path) -> None:
     empty_settings = Settings(
         sql_server=None,

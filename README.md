@@ -25,6 +25,8 @@ and reports unavailable capabilities explicitly.
 - Local dashboard with bidirectional inventory sorting, filters, explicit
   per-table audit, native SVG lineage, SQL console, and an actionable OneLake
   explorer that defaults to locally available entries.
+- Optional process view from a bounded explicit JSON manifest, with manually
+  requested safe orchestration history and a native SVG DAG.
 
 Not yet implemented: notebook/pipeline analyzers, geographic previews, and
 full SQL-view lineage extraction.
@@ -75,6 +77,8 @@ sql_database = "<warehouse-or-database>"
 sql_auth_mode = "interactive"
 onelake_local_path_windows = 'C:\Users\<user>\OneLake - Microsoft\<workspace>'
 workspace_name_allowlist = "<exact-workspace-name>"
+process_manifest_path = "C:/path/to/process.json"
+process_log_table = "schema.orchestrator_log"
 ```
 
 No password or token is configured. Microsoft Entra can open a browser and
@@ -152,6 +156,8 @@ OneLake listing uses `GET`. Format inspection and SQL use same-origin JSON
 
 - `GET /api/session`
 - `GET /api/dashboard`
+- `GET /api/process/definition`
+- `POST /api/process/runs`
 - `GET /api/onelake/list` (optional `availability=local|placeholder|unknown`)
 - `GET /api/onelake/info`
 - `POST /api/onelake/inspect-parquet`
@@ -171,6 +177,9 @@ OneLake listing uses `GET`. Format inspection and SQL use same-origin JSON
 
 All API POSTs require an ephemeral CSRF token. The dashboard uses no CORS, cookies,
 local storage, analytics, external assets, or access logs.
+
+Process definition reads local JSON only. Process history is never loaded when
+the page opens; `Actualizar proceso` performs the bounded SQL read.
 
 ## Security and limitations
 

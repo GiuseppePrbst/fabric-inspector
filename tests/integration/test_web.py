@@ -265,3 +265,53 @@ def test_graph_posts_use_same_csrf_boundary(tmp_path: Path) -> None:
     assert missing_token.json()["error"]["code"] == "csrf_failed"
     assert allowed.status_code == 200
     assert allowed.json()["data"] == []
+
+
+def test_process_definition_loads_without_sql_and_runs_require_csrf(tmp_path: Path) -> None:
+    manifest = tmp_path / "process.json"
+    manifest.write_text(
+        '{"version":1,"process_id":"synthetic","name":"Synthetic","entrypoint":"00",'
+        '"stages":[{"id":"one","label":"One","notebook":"01","kind":"automatic",'
+        '"inputs":[],"outputs":[],"warnings":[]}],"dependencies":[]}',
+        encoding="utf-8",
+    )
+    settings = Settings(
+        environment="test",
+        process_manifest_path=manifest,
+        process_log_table="dbo.process_log",
+        onelake_local_path_windows=tmp_path,
+        db_path=tmp_path / "cache.duckdb",
+        sql_audit_path=tmp_path / "audit.jsonl",
+    )
+    with TestClient(create_app(settings)) as client:
+        page = client.get("/")
+        definition = client.get("/api/process/definition")
+        missing_csrf = client.post("/api/process/runs", json={"limit": 25})
+        token = client.get("/api/session").json()["data"]["csrf_token"]
+        invalid_limit = client.post(
+            "/api/process/runs",
+            json={"limit": 101},
+            headers={"X-Fabric-Inspector-CSRF": token},
+        )
+        disconnected = client.post(
+            "/api/process/runs",
+            json={"limit": 25},
+            headers={"X-Fabric-Inspector-CSRF": token},
+        )
+    assert 'id="process-view"' in page.text
+    assert definition.status_code == 200
+    assert definition.json()["data"]["stages"][0]["id"] == "one"
+    assert missing_csrf.status_code == 403
+    assert invalid_limit.status_code == 422
+    assert disconnected.status_code == 503
+    assert "traceback" not in disconnected.text.casefold()
+
+
+def test_process_api_rejects_untrusted_host(tmp_path: Path) -> None:
+    with make_client(tmp_path) as client:
+        response = client.get(
+            "/api/process/definition",
+            headers={"Host": "example.invalid"},
+        )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "invalid_host"

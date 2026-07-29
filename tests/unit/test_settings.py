@@ -22,6 +22,8 @@ def test_defaults_without_external_configuration(
     assert settings.onelake_parquet_max_footer_bytes == 16_777_216
     assert settings.onelake_delta_max_log_entries == 10_000
     assert settings.workspace_ids == ()
+    assert settings.process_manifest_path is None
+    assert settings.process_log_table is None
 
 
 def test_environment_overrides_toml(
@@ -63,6 +65,13 @@ def test_invalid_limit_is_rejected() -> None:
 def test_web_port_is_bounded() -> None:
     with pytest.raises(ValidationError):
         Settings(web_port=80)
+
+
+def test_process_log_requires_schema_qualified_identifier() -> None:
+    with pytest.raises(ValidationError):
+        Settings(process_log_table="unsafe")
+    with pytest.raises(ValidationError):
+        Settings(process_log_table="dbo.safe; DROP TABLE x")
 
 
 def test_service_principal_requires_identifiers() -> None:

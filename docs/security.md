@@ -64,6 +64,11 @@ never selected implicitly. Profiles otherwise use bounded samples.
   `Referrer-Policy: no-referrer`, and `X-Content-Type-Options: nosniff`.
 - Never query SQL automatically. Microsoft Entra login can open only after an
   explicit Warehouse or query action.
+- Validate process manifests as local JSON capped at 1 MiB; never open their
+  referenced notebooks. A manual process refresh selects at most 500 safe step
+  rows and returns at most 25 runs.
+- Never select or return process arguments, child results, or raw error
+  messages.
 - Keep query text and rows in the DOM only; reload clears them.
 - Omit server, database, tenant, user, absolute OneLake root, and credentials
   from HTTP responses.

@@ -140,6 +140,21 @@ class Settings(BaseSettings):
             "sql_connection_alias",
         ),
     )
+    process_manifest_path: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "FABRIC_INSPECTOR_PROCESS_MANIFEST_PATH",
+            "process_manifest_path",
+        ),
+    )
+    process_log_table: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$",
+        validation_alias=AliasChoices(
+            "FABRIC_INSPECTOR_PROCESS_LOG_TABLE",
+            "process_log_table",
+        ),
+    )
     sql_environment_label: str = Field(
         default="PRD",
         min_length=1,
@@ -246,6 +261,7 @@ class Settings(BaseSettings):
         "workspace_name_allowlist",
         "sql_server",
         "sql_database",
+        "process_log_table",
         mode="before",
     )
     @classmethod

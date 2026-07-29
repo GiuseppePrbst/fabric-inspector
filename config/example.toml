@@ -1,6 +1,8 @@
 environment = "development"
 log_level = "INFO"
 web_port = 8765
+process_manifest_path = ""
+process_log_table = ""
 
 tenant_id = ""
 client_id = ""
